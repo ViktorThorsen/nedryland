@@ -1,0 +1,6 @@
+@Nedryland_HostAddress = http://localhost:5260
+
+GET {{Nedryland_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
