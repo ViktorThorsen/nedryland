@@ -21,6 +21,8 @@ const MainPage: React.FC = () => {
   // Contact state
   const [msg, setMsg] = useState("");
   const [reply, setReply] = useState("");
+  const [hint, setHint] = useState("");
+  const [nextHintStep, setNextHintStep] = useState(1);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,6 +65,30 @@ const MainPage: React.FC = () => {
       } catch { setReply("SYSTEM ERROR: UNABLE TO REACH SYSOP"); }
   };
 
+  // Funktionen som hämtar hint
+const getHint = async (stepId: number) => {
+    // Om vi är på MainPage (ej inloggad) skickar vi ingen token, backend sätter roll='all'
+    // Om vi är på ControlPanel skickar vi token automatiskt via webbläsaren/session om vi vill,
+    // men för detta enkla labb behövs ofta inte auth-headers om vi inte använder [Authorize] i backend.
+    // Men för säkerhets skull skickar vi med token om den finns:
+    const token = sessionStorage.getItem("authToken");
+    
+    const headers: any = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+
+    const res = await fetch(`https://localhost:7001/practicehelp/${stepId}`, { headers });
+    
+    if (res.ok) {
+        const data = await res.json();
+        if (hint !== ""){setHint(hint + "\n" + data.hint)}
+        else {setHint(data.hint)}
+        setNextHintStep(stepId + 1);
+        console.log(nextHintStep)
+    } else {
+        alert("No hint available for this step.");
+    }
+};
+
   return (
     <div style={styles.container}>
       <div style={styles.scanlines}></div>
@@ -87,7 +113,7 @@ const MainPage: React.FC = () => {
       {/* CONTACT FÖNSTER (Här sker Recon/Spaning) */}
       <div style={styles.contactWindow}>
           <h3 style={{margin: 0, borderBottom: '1px solid #00ff00', paddingBottom: '5px'}}>CONTACT SYSOP</h3>
-          <p style={{fontSize: '0.9rem', color: '#88ff88'}}>Use this channel for emergency overrides.</p>
+          <p style={{fontSize: '0.9rem', color: '#88ff88'}}>Use this channel for emergency contact.</p>
           
           <form onSubmit={handleContact} style={{display: 'flex', marginTop: '10px', gap: '10px'}}>
               <input style={{...styles.input, marginBottom: 0}} value={msg} onChange={e => setMsg(e.target.value)} placeholder="Message..." />
@@ -96,6 +122,13 @@ const MainPage: React.FC = () => {
           
           {reply && <div style={styles.systemReply}>{reply}</div>}
       </div>
+      {/* Lägg denna knapp någonstans, t.ex. längst ner i hörnet */}
+<button 
+    style={{position: 'fixed', bottom: 20, background: 'blue', color: 'white', border: 'none', borderRadius: '50%', width: 'auto', height: '50px', fontSize: '24px', cursor: 'pointer'}}
+    onClick={() => getHint(nextHintStep)} // Hämta hint för steg 1
+>NEED A HINT?
+</button>
+<p style={{width: "400px", whiteSpace: 'pre-wrap'}}>{hint}</p>
     </div>
   );
 };
